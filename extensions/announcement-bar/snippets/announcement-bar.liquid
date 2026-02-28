@@ -1,0 +1,14 @@
+{% comment %}
+  Announcement Bar Snippet
+  Access the announcement bar text from app metafields
+  Usage: {% render 'announcement-bar' %}
+{% endcomment %}
+
+{% assign announcement_text = app.metafields.announcement_bar.text.value %}
+
+{% if announcement_text != blank %}
+  <div class="announcement-bar" style="background-color: #000; color: #fff; padding: 12px; text-align: center;">
+    <p style="margin: 0; font-size: 14px;">{{ announcement_text }}</p>
+  </div>
+{% endif %}
+

@@ -1,0 +1,204 @@
+{% comment %}
+  Announcement Bar - App Embed Block
+  Displays announcement bar at the top of all pages
+  Uses app metafield: app.metafields.announcement_bar.text
+{% endcomment %}
+
+{% comment %} Get announcement bar text from app metafield {% endcomment %}
+{% assign announcement_text = app.metafields.announcement_bar.text.value %}
+
+{% comment %} Only render if text exists {% endcomment %}
+{% if announcement_text != blank %}
+  {% comment %} Load CSS file {% endcomment %}
+  {{ 'announcement-bar.css' | asset_url | stylesheet_tag }}
+
+  {% comment %} Dynamic styles based on block settings {% endcomment %}
+  <style>
+    .announcement-bar {
+      background-color: {{ block.settings.background_color | default: '#000000' }};
+      color: {{ block.settings.text_color | default: '#ffffff' }};
+      padding: {{ block.settings.padding | default: '12px' }} 20px;
+      text-align: center;
+      font-size: {{ block.settings.font_size | default: '14px' }};
+      font-weight: {{ block.settings.font_weight | default: '400' }};
+    }
+
+    .announcement-bar__close {
+      color: {{ block.settings.text_color | default: '#ffffff' }};
+    }
+
+    .announcement-bar__close:focus {
+      outline-color: {{ block.settings.text_color | default: '#ffffff' }};
+    }
+
+    {% comment %} Mobile responsive {% endcomment %}
+    @media (max-width: 768px) {
+      .announcement-bar {
+        padding: {{ block.settings.mobile_padding | default: '10px' }} 16px;
+        font-size: {{ block.settings.mobile_font_size | default: '13px' }};
+      }
+
+      .announcement-bar__text {
+        font-size: {{ block.settings.mobile_font_size | default: '13px' }};
+      }
+    }
+
+    {% comment %} Hide on scroll down (optional) {% endcomment %}
+    {% unless block.settings.hide_on_scroll %}
+      .announcement-bar.scrolled-down {
+        transform: translateY(0) !important;
+      }
+    {% endunless %}
+  </style>
+
+  {% comment %} Announcement Bar HTML {% endcomment %}
+  <div class="announcement-bar" id="announcement-bar" data-dismissible="{{ block.settings.dismissible }}">
+    <div class="announcement-bar__container">
+      <p class="announcement-bar__text">{{ announcement_text }}</p>
+      {% if block.settings.dismissible %}
+        <button 
+          class="announcement-bar__close" 
+          aria-label="Close announcement"
+          onclick="closeAnnouncementBar()"
+        >
+          ×
+        </button>
+      {% endif %}
+    </div>
+  </div>
+
+  {% comment %} Announcement Bar JavaScript {% endcomment %}
+<script>
+  (function() {
+    'use strict';
+
+      const announcementBar = document.getElementById('announcement-bar');
+      if (!announcementBar) return;
+
+      const isDismissible = announcementBar.getAttribute('data-dismissible') === 'true';
+      const barHeight = announcementBar.offsetHeight;
+
+      // Set CSS variable for body padding
+      document.documentElement.style.setProperty('--announcement-bar-height', barHeight + 'px');
+      document.body.classList.add('announcement-bar-active');
+
+      // Close function - no persistence, will show again on next page load
+      window.closeAnnouncementBar = function() {
+        if (isDismissible) {
+          announcementBar.classList.add('hidden');
+          document.body.classList.remove('announcement-bar-active');
+          // No storage - will show again on page reload
+          console.log('Announcement bar closed (will show again on page reload)');
+        }
+      };
+
+      // Hide on scroll down (if enabled)
+      {% if block.settings.hide_on_scroll %}
+        let lastScrollTop = 0;
+        window.addEventListener('scroll', function() {
+          const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+
+          if (scrollTop > lastScrollTop && scrollTop > 100) {
+          announcementBar.classList.add('scrolled-down');
+          } else {
+          announcementBar.classList.remove('scrolled-down');
+        }
+        
+        lastScrollTop = scrollTop;
+      }, { passive: true });
+      {% endif %}
+
+      // Update body padding on resize
+      window.addEventListener('resize', function() {
+        const newHeight = announcementBar.offsetHeight;
+        document.documentElement.style.setProperty('--announcement-bar-height', newHeight + 'px');
+      });
+    })();
+  </script>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Announcement Bar",
+  "target": "head",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Appearance"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Background Color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "text",
+      "id": "font_size",
+      "label": "Font Size",
+      "default": "14px",
+      "info": "e.g., 14px, 16px"
+    },
+    {
+      "type": "select",
+      "id": "font_weight",
+      "label": "Font Weight",
+      "options": [
+        { "value": "300", "label": "Light" },
+        { "value": "400", "label": "Normal" },
+        { "value": "500", "label": "Medium" },
+        { "value": "600", "label": "Semi Bold" },
+        { "value": "700", "label": "Bold" }
+      ],
+      "default": "400"
+    },
+    {
+      "type": "text",
+      "id": "padding",
+      "label": "Padding",
+      "default": "12px",
+      "info": "Vertical padding (e.g., 12px)"
+    },
+    {
+      "type": "header",
+      "content": "Mobile Settings"
+    },
+    {
+      "type": "text",
+      "id": "mobile_font_size",
+      "label": "Mobile Font Size",
+      "default": "13px"
+    },
+    {
+      "type": "text",
+      "id": "mobile_padding",
+      "label": "Mobile Padding",
+      "default": "10px"
+    },
+    {
+      "type": "header",
+      "content": "Behavior"
+    },
+    {
+      "type": "checkbox",
+      "id": "dismissible",
+      "label": "Show Close Button",
+      "default": true,
+      "info": "Allow users to dismiss the announcement bar"
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_on_scroll",
+      "label": "Hide on Scroll Down",
+      "default": false,
+      "info": "Automatically hide when user scrolls down"
+    }
+  ]
+}
+{% endschema %}
